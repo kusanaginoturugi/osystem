@@ -28,10 +28,14 @@ CF Workers 系がアプリごとに別 D1 を持ち、`osystem-masters` から H
 | `osystem-masters` | `osystem-masters` | `fellowships`, `ceremonies`, `items`, `master_meta` | 正本 |
 | `dailytally2` | `dailytally2` | `fellowships`, `ceremonies`, `tally_items`, `tallies`, `fellowship_targets`, `summary_target_overrides`, `report_settings`, `report_history`, `app_settings` | `fellowships` は HTTP pull (`src/services/master-sync.js`)。id は master と一致済み (0005) だが列名が違う (`name`=`short_name`, `tendo_code`=`code`)。`ceremonies` は未同期・独自 id |
 | `nimotsu-bango` | `nimotsu-bango` | `fellowships`, `baggage_records` | 同期なし。独自 id 1〜10、master に無い `茨城` を持つ (`active=0`、レコードは 0003 で埼玉へ移動済み) |
+| `dedications-worker` | `dedications` | `users`, `fellowships`, `events`, `orders`, `pre_event_quantities`, `proxy_inventory_quantities`, `inventory_check_quantities` | `fellowships` は HTTP pull (`/fellowships/sync`、`MASTERS_URL`)。id は master と一致。2026-12-08 に Rails 版 `dedications` から移行 (計画作成後に追加) |
+| `bulkpurchase-worker` | `bulkpurchase-db` | `fellowships`, `users`, `sessions` ほか | **別アカウント** (`11491cf8…`)。2026-10 に Rails 版から移行 (計画作成後に追加)。master 同期の有無は要確認 |
 | `.old/Dailytally` | `dailytally` | `app_state` | 旧版。本計画の対象外 |
 
+> 2026-12-08 時点: 計画作成 (2026-10-01) 後に `bulkpurchase` と `dedications` が Workers + D1 に移った。この 2 つを共有 D1 に含めるかは**未決定**。以下の §2〜§7 は作成時の 3 Worker (`osystem-masters`, `dailytally2`, `nimotsu-bango`) 前提のまま。
+
 問題:
-- 伝道会マスタが D1 だけで 3 重、Rails の SQLite も入れると 6 重。
+- 伝道会マスタが D1 だけで 3 重、Rails の SQLite も入れると 6 重 (計画作成時。2026-12-08 時点では D1 が 5 重、Rails の SQLite は `liberation` の 1 つ)。
 - 同期ボタンを押すまで古い値のまま。列名の読み替えやアプリ独自の id がアプリごとにバラバラ。
 - `DATA.md` §7 の「D1 binding だと cross-DB JOIN できないから HTTP でコピーする」という前提が、DB を分けたことで生まれた制約になっている。DB を 1 つにすればそもそも発生しない。
 
@@ -49,7 +53,7 @@ CF Workers 系がアプリごとに別 D1 を持ち、`osystem-masters` から H
 | テーブル名 | 共有マスタは今の名前のまま (`fellowships`, `ceremonies`, `items`, `master_meta`)。アプリのテーブルは `dailytally_` / `nimotsu_` を付ける | `osystem-masters` のコードと Rails 向け API を壊さない |
 | アプリ固有の属性 | master テーブルに列を足さず、アプリごとの side table に分ける | master を汚さない。アプリが master 行を書き換える必要をなくす |
 | 書き込み権限 | 共有マスタに書いていいのは `osystem-masters` だけ (運用ルール) | D1 にはテーブル単位の ACL が無く、binding した Worker は全テーブルに書けてしまう |
-| Rails 4 本 | DB 統合の対象外。SQLite + HTTP pull (`lib/tasks/masters.rake`) のまま。`MASTERS_URL` だけ新ドメインに変える | D1 に直接つなげないため。`osystem-masters` の `/api/*` は残す |
+| Rails 4 本 | DB 統合の対象外。SQLite + HTTP pull (`lib/tasks/masters.rake`) のまま。`MASTERS_URL` だけ新ドメインに変える | D1 に直接つなげないため。`osystem-masters` の `/api/*` は残す。2026-12-08 時点で Rails のまま残っているのは `liberation` と `itementry` だけ |
 
 ---
 
@@ -104,7 +108,8 @@ CF Workers 系がアプリごとに別 D1 を持ち、`osystem-masters` から H
 | authentik Redirect URI | `https://<name>.kusanaginoturugi.workers.dev/auth/callback` | `https://<host>.<domain>/auth/callback` |
 | `dailytally2/wrangler.toml` `MASTERS_URL` | `osystem-masters.kusanaginoturugi.workers.dev` | **削除** (統合で同期が不要になる) |
 | `dailytally2/wrangler.toml` `REPORT_NOTIFY_FROM` | `notify@showway.biz` | ドメインを変えるなら Resend 側の送信ドメイン認証もやり直す (要確認) |
-| `bulkpurchase` / `dedications` / `liberation` の `config/initializers/masters.rb` | `osystem-masters.kusanaginoturugi.workers.dev` | `https://masters.<domain>` (ENV `MASTERS_URL` で上書きでも可) |
+| `liberation` の `config/initializers/masters.rb` | `osystem-masters.kusanaginoturugi.workers.dev` | `https://masters.<domain>` (ENV `MASTERS_URL` で上書きでも可) |
+| `dedications-worker/wrangler.jsonc` `MASTERS_URL` | `osystem-masters.kusanaginoturugi.workers.dev` | 共有 D1 に含めるなら削除、含めないなら `https://masters.<domain>` |
 | `portal/js/app.js`, `WisdomKing/js/app.js` | `*.kusanaginoturugi.workers.dev`, `register-xju.pages.dev` | 新 URL |
 | `README.md` のシステム一覧、`nimotsu-bango/README.md` の Redirect URI | 旧 URL | 新 URL |
 | `DATA.md` §1・§3・§6・§7 | HTTP 同期前提 | 共有 D1 前提に書き直す |
@@ -156,7 +161,7 @@ CF Workers 系がアプリごとに別 D1 を持ち、`osystem-masters` から H
 - 伝道会名・コードが master の値で表示される。
 - `dailytally2`: 集計の入力・PDF 出力・tendo.net への送信 (cron 1 回分。本番送信は明示的に許可を取ってから) が通る。
 - `osystem-masters` の管理画面で伝道会名を変えると、各アプリに**同期なしで**すぐ反映される。
-- Rails 3 本のマスタ同期 (`masters.rake`) が新しい `masters.<domain>` から取れる。
+- Rails (`liberation`) のマスタ同期 (`masters.rake`) が新しい `masters.<domain>` から取れる。
 
 ロールバック:
 - 旧アカウントは Step 3 まで消さないので、案内を旧 URL に戻せば元どおりになる。
@@ -167,7 +172,7 @@ CF Workers 系がアプリごとに別 D1 を持ち、`osystem-masters` から H
 
 ## 8. 対象外
 
-- Rails 4 本 (`bulkpurchase`, `dedications`, `liberation`, `itementry`) の DB 統合。
+- Rails 系 (`liberation`, `itementry`) の DB 統合。`bulkpurchase` と `dedications` は Workers 版に移ったので、含めるかは §1 の注記のとおり未決定。
 - `.old/Dailytally` (`dailytally` D1) の削除判断。移管先には持っていかない (バックアップのみ)。
 - `items` マスタの初期投入 (`DATA.md` §2 の TODO)。
 
@@ -183,3 +188,4 @@ CF Workers 系がアプリごとに別 D1 を持ち、`osystem-masters` から H
 - 次にやるのは Step 0 (export と確認)。リモート D1 の実スキーマはまだ見ていない。Step 0 は移管を待たずにやってよい。
 - 移管の段取り・見積は `ascension/docs/system-migration-assessment.md` 側にある。D1 の手順はこの文書が優先 (向こうの「D1 を 3 つ作り直す」前提は採らない)。
 - `茨城` を master にどう扱うか (`DATA.md` §6 の要確認) は、nimotsu 側で埼玉に移動済みなので本計画では捨てる扱いにしている。正式に master へ追加する場合は別タスク。
+- 2026-12-08: §1 に、計画作成後に Workers + D1 へ移った `dedications-worker` と `bulkpurchase-worker` を追記。Rails 前提の記述 (§2・§5・§7・§8) を今の構成に合わせた。計画そのもの (対象 3 Worker) は変えていない。

@@ -35,9 +35,9 @@
 | システム | テーブル | 同期実装 | 備考 |
 |---|---|---|---|
 | `dailytally2` | `fellowships` | 済 | id (1〜9) → master id (15〜28) リマップ + `enabled` 列で集計対象トグル |
-| `bulkpurchase` | `fellowships` (旧 `organizations`) | 済 | id 統合 + `enabled` 列 + `organizations` → `fellowships` rename 完了 |
+| `bulkpurchase` | `fellowships` (旧 `organizations`) | 要確認 | Rails 版で id 統合 + `organizations` → `fellowships` rename 済み。2026-10 に Workers 版 (自前 D1 `bulkpurchase-db`、別アカウント) へ移行し、Worker には `MASTERS_URL` による同期実装が見当たらない |
 | `liberation` | `fellowships` (旧 `evangelism_meetings`) | 済 | id 統合 + `enabled` 列。`color_code` は master に集約、`region_id` / `display_order` は liberation 側に保持 |
-| `dedications` | `fellowships` (旧 `congregations`) | 済 | id 統合 (89 件すべて master と一致) + `enabled` 列。検索 API は JSON のまま、管理 UI は HTML として `/fellowships` に追加 |
+| `dedications-worker` | `fellowships` (旧 `congregations`) | 済 | Rails 版 `dedications` から移行 (2026-12-08)。id は master と一致 + `enabled` 列。管理者が `/fellowships` の「マスタ同期」で `MASTERS_URL` (`wrangler.jsonc` の vars) から取り込む |
 
 ---
 
@@ -88,7 +88,7 @@
 | システム | テーブル | 同期 | 備考 |
 |---|---|---|---|
 | `dailytally2` | `ceremonies` | TODO | 既存 id (1〜9) を master の id (1〜9) にリマップ。`tally_items.ceremony_id` の参照も更新 |
-| `dedications` | `events` | TODO | 八大明王のみ使用（代理奉納対象） |
+| `dedications-worker` | `events` | TODO | 八大明王のみ使用（代理奉納対象） |
 
 ---
 
@@ -109,12 +109,12 @@
 | `osystem-masters` | authentik OIDC (admin グループのみ編集可) |
 | `dailytally2` | authentik OIDC / SSO ヘッダ |
 | `nimotsu-bango` | authentik OIDC |
-| `dedications` | Rails 個別 users |
-| `liberation` | Rails 個別 users |
-| `itementry` | (要確認) |
-| `bulkpurchase` | Rails 個別 users |
+| `dedications-worker` | authentik OIDC (`dedications-admin` / `myouou-admins` グループが管理者) |
+| `liberation` | authentik OIDC |
+| `itementry` | authentik OIDC (権限区別なし。`AUTHENTIK_CLIENT_ID` / `SECRET` が無いと認証なし) |
+| `bulkpurchase` | authentik OIDC (`AUTHENTIK_REQUIRED_GROUP` / `AUTHENTIK_ADMIN_USERNAMES`) |
 
-新規 CF Workers 系は authentik OIDC に揃える方針。Rails 4 つの統合は別途検討。
+全システムが authentik OIDC に揃った (`WisdomKing`, `register` は認証なし)。新規システムも authentik OIDC にする。
 
 ---
 
