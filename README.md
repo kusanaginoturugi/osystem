@@ -12,7 +12,7 @@
 | 八大明王護摩供 代理奉納 | [`dedications-worker/`](./dedications-worker) | https://dedications.kusanaginoturugi.workers.dev/ | あり (OIDC) | [`kusanaginoturugi/dedications-worker`](https://github.com/kusanaginoturugi/dedications-worker) | 2026-06-21 | 2026-12-08 |
 | 超抜式 挙行登録 | [`liberation/`](./liberation) | https://liberation.showway.biz/ | あり (OIDC) | [`kusanaginoturugi/liberation`](https://github.com/kusanaginoturugi/liberation) | 2026-04-08 | 2026-12-08 |
 | 道具販売登録 | [`itementry/`](./itementry) | https://itementry.showway.biz/ | あり (OIDC) | [`kusanaginoturugi/itementry`](https://github.com/kusanaginoturugi/itementry) | 2025-12-01 | 2026-11-29 |
-| 道具一括注文 | [`bulkpurchase/`](./bulkpurchase) | https://bulkpurchase.showway.biz/ | あり (OIDC) | [`kusanaginoturugi/bulkpurchase`](https://github.com/kusanaginoturugi/bulkpurchase) | 2026-04-13 | 2026-11-27 |
+| 道具一括注文 | [`bulkpurchase/`](./bulkpurchase) | https://bulkpurchase-worker.myouougoma.workers.dev/ | あり (OIDC) | [`kusanaginoturugi/bulkpurchase`](https://github.com/kusanaginoturugi/bulkpurchase) | 2026-04-13 | 2026-11-27 |
 | テンキーレジ | [`register/`](./register) | https://register-xju.pages.dev/ | なし | [`kusanaginoturugi/register`](https://github.com/kusanaginoturugi/register) | 2026-04-10 | 2026-05-17 |
 | 荷物番号検索 | [`nimotsu-bango/`](./nimotsu-bango) | https://nimotsu-bango.kusanaginoturugi.workers.dev/ | あり (OIDC) | [`OnoueYumi1207/nimotsu-bango`](https://github.com/OnoueYumi1207/nimotsu-bango) | 2026-06-18 | 2026-10-14 |
 
@@ -22,7 +22,7 @@
 |---|---|
 | `WisdomKing` | 静的 HTML/JS (Cloudflare Pages) |
 | `osystem-masters`, `dailytally2`, `nimotsu-bango`, `dedications-worker` | Cloudflare Workers + D1 |
-| `bulkpurchase` | Cloudflare Workers + D1 (`worker/`)。独自ドメインは `edge-proxy/` で中継。Cloudflare アカウントが他と別 (`11491cf8…`、workers.dev は `myouougoma`) |
+| `bulkpurchase` | Cloudflare Workers + D1 (`worker/`)。旧入口 `bulkpurchase.showway.biz` は Redirect Rule で 302 (`edge-proxy/` の中継は 2026-12-08 から未使用)。Cloudflare アカウントが他と別 (`11491cf8…`、workers.dev は `myouougoma`) |
 | `liberation`, `itementry` | Rails 8.1 / Ruby 3.4.13 (`mise`) |
 | `register` | 静的 HTML (Cloudflare Pages) / Python CLI |
 
@@ -61,7 +61,7 @@ CF Workers 系の D1 を 1 つに統合する計画は [`D1_CONSOLIDATION.md`](.
 ## 旧版・運用終了
 
 - [`dedications/`](./dedications) — 代理奉納の Rails 版 ([`kusanaginoturugi/dedications`](https://github.com/kusanaginoturugi/dedications))。2026-12-08 に運用終了し `dedications-worker/` へ移行。本番サービス停止、CI (自動デプロイ) 無効化、Dependabot 設定削除済み。`dedications.showway.biz` は `showway.biz` ゾーンの Redirect Rule で新 URL へ 302。
-- `bulkpurchase` の Rails 版 — 2026-10-13 に同じリポジトリ内で Workers 版へ置き換え。Rails 版の最後の状態はコミット `9e39fe9`。廃止作業の状況は `bulkpurchase/docs/rails-retirement.md`。
+- `bulkpurchase` の Rails 版 — 2026-10-13 に同じリポジトリ内で Workers 版へ置き換え。Rails 版の最後の状態はコミット `9e39fe9`。旧サーバの `bulkpurchase.service` は停止・無効化済み (2026-12-08 確認)。廃止作業の状況は `bulkpurchase/docs/rails-retirement.md`。
 - `.old/Dailytally/` — `dailytally2/` の旧版 (構造を正規化して作り直す前のもの)。アーカイブとしてのみ残す。
 
 ## ローカル運用メモ
