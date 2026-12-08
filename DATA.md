@@ -37,6 +37,7 @@
 | `dailytally2` | `fellowships` | 済 | id (1〜9) → master id (15〜28) リマップ + `enabled` 列で集計対象トグル |
 | `bulkpurchase` | `fellowships` (旧 `organizations`) | 要確認 | Rails 版で id 統合 + `organizations` → `fellowships` rename 済み。2026-10 に Workers 版 (自前 D1 `bulkpurchase-db`、別アカウント) へ移行し、Worker には `MASTERS_URL` による同期実装が見当たらない |
 | `liberation` | `fellowships` (旧 `evangelism_meetings`) | 済 | id 統合 + `enabled` 列。`color_code` は master に集約、`region_id` / `display_order` は liberation 側に保持 |
+| `hachidai-myouou-gomaku` | `denokai` | 一部 | 0015 で `master_fellowship_id` / `code` を master に対応付け (9 件)。同期コードは `MASTERS` service binding 前提だが、`wrangler.jsonc` に binding が無く、本体も別アカウント |
 | `dedications-worker` | `fellowships` (旧 `congregations`) | 済 | Rails 版 `dedications` から移行 (2026-12-08)。id は master と一致 + `enabled` 列。管理者が `/fellowships` の「マスタ同期」で `MASTERS_URL` (`wrangler.jsonc` の vars) から取り込む |
 
 ---
@@ -113,8 +114,9 @@
 | `liberation` | authentik OIDC |
 | `itementry` | authentik OIDC (権限区別なし。`AUTHENTIK_CLIENT_ID` / `SECRET` が無いと認証なし) |
 | `bulkpurchase` | authentik OIDC (`AUTHENTIK_REQUIRED_GROUP` / `AUTHENTIK_ADMIN_USERNAMES`) |
+| `hachidai-myouou-gomaku` | なし (未実装) |
 
-全システムが authentik OIDC に揃った (`WisdomKing`, `register` は認証なし)。新規システムも authentik OIDC にする。
+`hachidai-myouou-gomaku` 以外は authentik OIDC に揃った (`WisdomKing`, `register` は個人情報を持たないので認証なし)。新規システムも authentik OIDC にする。
 
 ---
 

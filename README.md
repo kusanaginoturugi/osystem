@@ -15,6 +15,7 @@
 | 道具一括注文 | [`bulkpurchase/`](./bulkpurchase) | https://bulkpurchase-worker.myouougoma.workers.dev/ | あり (OIDC) | [`kusanaginoturugi/bulkpurchase`](https://github.com/kusanaginoturugi/bulkpurchase) | 2026-04-13 | 2026-11-27 |
 | テンキーレジ | [`register/`](./register) | https://register-xju.pages.dev/ | なし | [`kusanaginoturugi/register`](https://github.com/kusanaginoturugi/register) | 2026-04-10 | 2026-05-17 |
 | 荷物番号検索 | [`nimotsu-bango/`](./nimotsu-bango) | https://nimotsu-bango.kusanaginoturugi.workers.dev/ | あり (OIDC) | [`OnoueYumi1207/nimotsu-bango`](https://github.com/OnoueYumi1207/nimotsu-bango) | 2026-06-18 | 2026-10-14 |
+| 第32回八大明王護摩供 参加管理 | [`hachidai-myouou-gomaku/`](./hachidai-myouou-gomaku) | https://hachidai-myouou-gomaku.myouougoma.workers.dev/ | なし (未実装) | [`OnoueYumi1207/hachidai-myouou-gomaku`](https://github.com/OnoueYumi1207/hachidai-myouou-gomaku) | 2026-07-29 | 2026-07-30 |
 
 ### 構成
 
@@ -22,6 +23,7 @@
 |---|---|
 | `WisdomKing` | 静的 HTML/JS (Cloudflare Pages) |
 | `osystem-masters`, `dailytally2`, `nimotsu-bango`, `dedications-worker` | Cloudflare Workers + D1 |
+| `hachidai-myouou-gomaku` | Cloudflare Workers + D1 (`hachidai-gomaku-32`)。`bulkpurchase` と同じ別アカウント (workers.dev は `myouougoma`) |
 | `bulkpurchase` | Cloudflare Workers + D1 (`worker/`)。旧入口 `bulkpurchase.showway.biz` は Redirect Rule で 302 (`edge-proxy/` の中継は 2026-12-08 から未使用)。Cloudflare アカウントが他と別 (`11491cf8…`、workers.dev は `myouougoma`) |
 | `liberation`, `itementry` | Rails 8.1 / Ruby 3.4.13 (`mise`) |
 | `register` | 静的 HTML (Cloudflare Pages) / Python CLI |
@@ -74,5 +76,6 @@ CF Workers 系の D1 を 1 つに統合する計画は [`D1_CONSOLIDATION.md`](.
 ## 関連する外部システム
 
 - 認証: `dailytally2` は authentik (OIDC) または SSO ヘッダで権限制御。
+- 認証: `hachidai-myouou-gomaku` は認証なし (authentik ログインは未実装)。ログインなしで参加者の氏名・伝道会が見えるが、運用上問題ないと確認済み (2026-12-08)。
 - 認証: `nimotsu-bango` は authentik (OIDC) でログイン必須。一般ユーザーは全件閲覧・自伝道会のみ追加、管理者は追加・更新。
 - 連携: `dailytally2` は tendo.net への送信、Resend でのメール通知あり。
